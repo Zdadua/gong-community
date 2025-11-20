@@ -1,30 +1,43 @@
 <script setup>
     import Bottom from './Bottom.vue';
     import { reactive, ref, watchEffect } from 'vue';
+    
+    // 用户基本信息（信息交互从这里出发）
     const userInformation = reactive({
         userName: "棍母",
+        userAvatar: "../../statics/moon.png",
         whetherLogIn: true,
-        userSchool: "",
-        userAvatar: "..\..\statics\moon.png"
+        userSchool: ""
     })
     const userPostingSavig = reactive({
         userPosting: 0,
         userSaving: 0
     })
+
+    // 功能常量---用于幕布和弹窗的展示
     const curtainStyle = reactive({
         display: "none"
     })
     const editStyle = reactive({
         display: "none"
     })
+
+    // 功能常量---用于储存修改后的信息并存储到用户基本信息
     const userInformationSpare = reactive({
         userName: userInformation.userName,
-        
+        userAvatar: userInformation.userAvatar
     })
+
+    // 审核中小弹窗初始化
+    const isAuditModalShow = ref(false)
+
+    // 检测用户是否登陆
     watchEffect (() => {
-        if (userInformation.whetherLogIn == true) userInformation.userSchool = "湘潭大学"
+        if (userInformation.whetherLogIn == true) userInformation.userSchool = "棍母大学"
         else userInformation.userSchool = ""
     })
+
+    // 用户信息修改弹窗与幕布控制
     const editUserInformation = () => {
         curtainStyle.display = 'block',
         editStyle.display = 'block'
@@ -35,70 +48,100 @@
     }
     const confirmEditUserInformation = () => {
         curtainStyle.display = 'none',
-        editStyle.display = 'none'
-
+        editStyle.display = 'none',
+        // 这里与后端联系后需要直接将参数传回而不是传给用户基本信息
+        userInformation.userName = userInformationSpare.userName,
+        userInformation.userAvatar = userInformationSpare.userAvatar,
+        // 审核中弹窗出现，1秒后消失
+        isAuditModalShow.value = true
+        setTimeout(() => {
+            isAuditModalShow.value = false;
+        }, 1000);
     }
+    const fileInput = ref(null);
+    const handleImageSelect = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (event) => {
+            userInformationSpare.userAvatar = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+    };
+
 </script>
 <template>
     <div>
         <div class="body">
-            <div class="head">个人中心</div>
+            <div class="head font">个人中心</div>
             <div class="user-information">
-                <img :src="userInformation.userAvatar" class="user-avatar" alt="用户头像">
+                <img :src="userInformation.userAvatar" class="user-avatar font" alt="用户头像">
                 <div class="user-infor">
-                    <span class="user-name"> {{ userInformation.userName }} </span>
-                    <span class="user-school"> {{ userInformation.userSchool }} </span>
+                    <span class="user-name font"> {{ userInformation.userName }} </span>
+                    <span class="user-school font"> {{ userInformation.userSchool }} </span>
                 </div>
                 <img src="..\..\statics\moon.png" class="update-user-information" @click="editUserInformation" alt="前往修改用户信息">
             </div>
             <div class="user-associated-content">
                 <div class="user-posting">
-                    <span class="posting-num"> {{ userPostingSavig.userPosting }} </span>
-                    <span class="posting-words">我的发帖</span>
+                    <span class="posting-num font"> {{ userPostingSavig.userPosting }} </span>
+                    <span class="posting-words font">我的发帖</span>
                 </div>
                 <div class="user-saving">
-                    <span class="saving-num"> {{ userPostingSavig.userSaving }} </span>
-                    <span class="saving-words">我的收藏</span>
+                    <span class="saving-num font"> {{ userPostingSavig.userSaving }} </span>
+                    <span class="saving-words font">我的收藏</span>
                 </div>
             </div>
             <div class="platform-service">
                 <div class="user-agreement">
                     <img src="..\..\statics\moon.png" alt="用户协议" class="platform-service-img">
-                    <div class="platform-service-word">用户协议</div>
+                    <div class="platform-service-word font">用户协议</div>
                 </div>
                 <div class="community-rules">
                     <img src="..\..\statics\moon.png" alt="社区规范" class="platform-service-img">
-                    <div class="platform-service-word">社区规范</div>
+                    <div class="platform-service-word font">社区规范</div>
                 </div>
                 <div class="contact-us">
                     <img src="..\..\statics\moon.png" alt="联系我们" class="platform-service-img">
-                    <div class="platform-service-word">联系我们</div>
+                    <div class="platform-service-word font">联系我们</div>
                 </div>
             </div>
+            <div v-if="isAuditModalShow" class="audit">待审核</div>
         </div>
         <Bottom/>
         <div class="curtain" :style="curtainStyle"></div>
         <div class="edit-user-information" :style="editStyle">
-            <div class="edit-title">请设置头像和昵称</div>
+            <div class="edit-title font">请设置头像和昵称</div>
             <div class="edit-container">
-                <span class="important">*</span>
-                <span class="edit-words">设置头像</span>
-                <img src="../../statics/moon.png" alt="用户头像" class="edit-avatar">
+                <span class="important font">*</span>
+                <span class="edit-words font">设置头像</span>
+                <img :src="userInformationSpare.userAvatar" @click="fileInput.click()" alt="用户头像" class="edit-avatar">
+                <input ref="fileInput" type="file" accept="image/*" style="display: none;" @change="handleImageSelect">
             </div>
             <div class="edit-container">
-                <span class="important">*</span>
-                <span class="edit-words">输入昵称</span>
-                <input type="text" :value="userInformation.userName" class="edit-name" placeholder="请输入昵称">
+                <span class="important font">*</span>
+                <span class="edit-words font">输入昵称</span>
+                <input type="text" v-model="userInformationSpare.userName" class="edit-name font" placeholder="请输入昵称">
             </div>
             <div class="buttons">
-                <button class="cancel" @click="cancelEditUserInformation">取消</button>
-                <button class="confirm" @click="confirmEditUserInformation">确认</button>
+                <button class="cancel font" @click="cancelEditUserInformation">取消</button>
+                <button class="confirm font" @click="confirmEditUserInformation">确认</button>
             </div>
         </div>
     </div>
 </template>
 
 <style scoped>
+    /* 全局css配置 */
+    .font {
+        font-family: PingFang SC;
+        font-weight: 500;
+        font-style: Medium;
+        font-size: 12px;
+        letter-spacing: 0%;
+    }
+
     .body {
         padding: 10px;
         padding-top: 25px;
@@ -106,12 +149,8 @@
 
     /* 头部 */
     .head {
-        font-family: PingFang SC;
         font-weight: 700;
-        font-style: Medium;
         font-size: 20px;
-        line-height: 100%;
-        letter-spacing: 0%;
         margin-bottom: 30px;
     }
 
@@ -137,25 +176,16 @@
     }
 
     .user-name {
-        font-family: PingFang SC;
         font-weight: 700;
-        font-style: Medium;
         font-size: 16px;
         line-height: 120%;
-        letter-spacing: 0%;
-        vertical-align: middle;
         color: #3a3a3a;
         margin-bottom: 4px;
     }
     
     .user-school {
-        font-family: PingFang SC;
-        font-weight: 500;
-        font-style: Medium;
         font-size: 14px;
         line-height: 120%;
-        letter-spacing: 0%;
-        vertical-align: middle;
         color: #a6a6a6;
     }
 
@@ -189,23 +219,16 @@
 
     .posting-words,
     .saving-words {
-        font-family: PingFang SC;
         font-weight: 700;
-        font-style: Medium;
         font-size: 14px;
         line-height: 100%;
-        letter-spacing: 0%;
         color: #FF6C87;
     }
 
     .posting-num,
     .saving-num {
-        font-family: PingFang SC;
-        font-weight: 500;
-        font-style: Medium;
         font-size: 20px;
         line-height: 100%;
-        letter-spacing: 0%;
         color: #ff6c87;
         height: 30px;
     }
@@ -232,10 +255,8 @@
 
     .platform-service-word {
         font-weight: 700;
-        font-style: Medium;
         font-size: 12px;
         line-height: 100%;
-        letter-spacing: 0%;
         color: #3a3a3a;
     }
 
@@ -266,11 +287,7 @@
     }
 
     .edit-title {
-        font-family: PingFang SC;
-        font-weight: 500;
-        font-style: Medium;
         font-size: 20px;
-        letter-spacing: 0%;
         vertical-align: middle;
         height: 70px;
         text-align: center;
@@ -292,11 +309,7 @@
 
     .edit-words {
         margin-right: 45px;
-        font-family: PingFang SC;
-        font-weight: 500;
-        font-style: Medium;
         font-size: 16px;
-        letter-spacing: 0%;
         vertical-align: middle;
     }
 
@@ -308,11 +321,7 @@
     .edit-name {
         width: 100px;
         border: none;
-        font-family: PingFang SC;
-        font-weight: 500;
-        font-style: Medium;
         font-size: 16px;
-        letter-spacing: 0%;
         vertical-align: middle;
     }
 
@@ -338,5 +347,20 @@
     button:nth-child(2) {
         border-top: 0.5px solid #A6A6A6;
         border-radius: 0 0 20px 0;
+    }
+
+    /* 审核中弹窗样式 */
+    .audit {
+        position: fixed;
+        transform: translate(-50%, -80%);
+        left: 50%;
+        top: 80%;
+        box-shadow: 0px -3px 20px 0px #3A3A3A26;
+        width: 142px;
+        height: 48px;
+        opacity: 1;
+        border-radius: 32.5px;
+        line-height: 48px;
+        text-align: center;
     }
 </style>
